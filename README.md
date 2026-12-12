@@ -1,20 +1,12 @@
 # Resloom
 
-Resloom is a local workspace for research groups and university departments: project and grant tracking, compliance deadlines, shared equipment and room booking, and editable progress reports. It is a Streamlit app that keeps its data in one SQLite file.
+Resloom helps research groups track grants, deadlines and bookings in one place. When a report is due, you can edit a draft beside the records it draws from and export it as Markdown or PDF.
 
-## Features
+The app runs locally in Streamlit and stores the group's records in a single SQLite file. Anyone who can open the app on that computer can read and change every record. There is no sign-in.
 
-- **Projects and grants**: sponsor, grant number, budget and dates; expenditures by category with spent, remaining and percent used; status changes; notes and links; CSV import and export.
-- **Compliance deadlines**: templates for IRB, IACUC, safety, biosafety and export-control items; month calendar; overdue list; bulk status changes and snoozing.
-- **Resources and bookings**: equipment, rooms and facilities; weekly recurring bookings checked for conflicts as a whole series; maintenance blackouts; pending and confirmed bookings; usage over the last 30 days; alternative slots when a request conflicts.
-- **Reports**: progress, annual, compliance and resource templates filled from the records; versioned drafts edited side by side with the source data; Markdown and PDF export. An optional draft narrative can come from a local [Ollama](https://ollama.com) server at `localhost:11434`; it is off unless you tick it for a report.
-- **Search and export**: search across projects, deadlines, resources and bookings; full JSON snapshot; CSV exports; a ZIP pack with all CSVs, the JSON snapshot and a sample report.
+## Run Resloom
 
-A demo group with three projects, deadlines, resources and bookings is created on first run.
-
-## Run
-
-Python 3.11 or newer:
+With Python 3.11 or newer, run these commands from the repository root.
 
 ```bash
 python3 -m venv .venv
@@ -22,39 +14,55 @@ python3 -m venv .venv
 .venv/bin/streamlit run app.py
 ```
 
-Open http://127.0.0.1:8501. The database is `data/resloom.db`; set `RESLOOM_DB` to use another file.
+Open [Resloom](http://127.0.0.1:8501). The first run creates a demo group with three projects, along with deadlines, resources and bookings. The database is `data/resloom.db`. Set `RESLOOM_DB` before starting the app to use a different file.
 
-With Docker:
+### Run with Docker
+
+From the repository root, start the container with Docker Compose.
 
 ```bash
 docker compose up -d --build
 ```
 
-The container runs as an unprivileged user, keeps its database in the `resloom-data` volume, and publishes the app on `127.0.0.1:8501`.
+The container runs as an unprivileged user, stores its database in the `resloom-data` volume and publishes the app at the same local address.
 
-## Test
+## Work with group records
+
+### Projects and grants
+
+Record the sponsor, grant number, dates and budget for each project. Add expenditures by category to see how much you've spent, the percentage used and what remains. You can also record status changes, add notes and links, and import or export CSV files.
+
+### Deadlines
+
+The monthly calendar and overdue list cover ethics reviews (IRB and IACUC), safety, biosafety and export controls. You can change several statuses at once. If you snooze a deadline, alerts use the new date.
+
+### Equipment and rooms
+
+Book equipment, rooms and facilities once or weekly. Resloom checks the entire series for conflicts and maintenance blackouts before saving any booking. If one date conflicts, the series stays unsaved and you can review alternative times.
+
+Track pending and confirmed bookings separately and check how much each resource was used over the past 30 days.
+
+### Reports and exports
+
+Start a progress, annual, compliance or resource report from the group's records. Resloom keeps versions of each draft. To generate narrative text through a local [Ollama](https://ollama.com) server at `localhost:11434`, enable that option for the individual report. The option is off by default.
+
+Search across projects, deadlines, resources and bookings. Export selected data as CSV or take a full JSON snapshot. A ZIP export includes all CSV files, the snapshot and a sample report.
+
+## Access and storage
+
+By default Resloom listens on `127.0.0.1`. It accepts requests addressed to `127.0.0.1`, `localhost` or `[::1]`. CSV exports put an apostrophe before cells beginning with `=`, `+`, `-` or `@` so spreadsheets read them as text.
+
+[The Streamlit interface](app.py) calls [services](resloom/services.py) for conflict checks, deadline rules, reports and data exchange. [Storage](resloom/storage.py) keeps one SQLite table per record type. Each row contains JSON validated against its [Pydantic model](resloom/models.py).
+
+## Run the tests
+
+After creating the virtual environment, run these commands from the repository root.
 
 ```bash
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest
 ```
 
-## Layout
-
-```
-app.py                Streamlit interface: overview, projects, compliance, resources, reports
-resloom/models.py     Pydantic models: projects, expenditures, deadlines, resources, bookings, reports, settings
-resloom/storage.py    SQLite storage and the demo data
-resloom/services.py   conflict detection, deadline rules, report drafts, PDF, imports and exports
-tests/
-```
-
-Each record type has its own SQLite table, and each row holds the record as JSON validated by its Pydantic model. Booking conflicts are checked before any row of a recurring series is written, so a conflicting series leaves storage unchanged. Deadline alerts use the snoozed due date when one is set.
-
-## Access
-
-Resloom has no sign-in. It listens on `127.0.0.1` by default and answers only pages opened as `127.0.0.1`, `localhost` or `[::1]`, so other machines and pages reached through another host name get no data. Anyone who can open the page locally can read and change every record. CSV exports prefix cells that start with `=`, `+`, `-` or `@` with an apostrophe so spreadsheets do not run them as formulas.
-
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Resloom uses the [MIT License](LICENSE).
